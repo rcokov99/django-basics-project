@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}MedCentral | Log in{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h1 class="h3 mb-4">Log in</h1>
+
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                        {% include 'partials/form_fields.html' %}
+
+                        <div class="d-flex gap-2 align-items-center">
+                            <button type="submit" class="btn btn-primary">Log in</button>
+                            <span class="text-muted">
+                            No account yet?
+                            <a href="{% url 'accounts:register' %}">Register</a>
+                        </span>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

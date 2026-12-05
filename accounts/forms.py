@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import Group
 
 from common.forms import BootstrapFormMixin
@@ -83,3 +83,23 @@ class AppUserRegistrationForm(BootstrapFormMixin, UserCreationForm):
             group = Group.objects.get(name=selected_group_name)
             user.groups.add(group)
         return user
+
+
+class AppUserLoginForm(BootstrapFormMixin, AuthenticationForm):
+    error_messages = {
+        "invalid_login": (
+            "Incorrect username or password. Please try again."
+        ),
+        "inactive": "This account is inactive.",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Username"
+        self.fields["username"].widget.attrs.update(
+            {"placeholder": "Enter your username"}
+        )
+        self.fields["password"].label = "Password"
+        self.fields["password"].widget.attrs.update(
+            {"placeholder": "Enter your password"}
+        )
