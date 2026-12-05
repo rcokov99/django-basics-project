@@ -1,0 +1,2 @@
+PATIENT_GROUP_NAME = "Patients"
+DOCTOR_GROUP_NAME = "Doctors"

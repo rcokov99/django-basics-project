@@ -1,12 +1,20 @@
+from django.utils import timezone
+
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 
 
 phone_validator = RegexValidator(
     regex=r"^\+?[0-9\s\-()]{7,20}$",
-    message="Enter a valid phone number (7–20 characters, optional leading +, spaces, hyphens, or parentheses).",
+    message="Enter a valid phone number (7–20 digits, optional leading +, spaces, hyphens, or parentheses).",
 )
+
+
+def validate_not_future_date(value):
+    if value and value > timezone.localdate():
+        raise ValidationError("Date of birth cannot be in the future.")
 
 
 class AppUser(AbstractUser):
@@ -25,6 +33,7 @@ class AppUser(AbstractUser):
     date_of_birth = models.DateField(
         null=True,
         blank=True,
+        validators=[validate_not_future_date],
     )
     profile_picture = models.ImageField(
         upload_to="avatars/",
