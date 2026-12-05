@@ -9,6 +9,7 @@ urlpatterns = [
     path('', include('common.urls')),
     path('', include('specialists.urls')),
     path('appointments/', include('appointments.urls')),
+    path('reviews/', include('reviews.urls')),
 ]
 
 if settings.DEBUG:

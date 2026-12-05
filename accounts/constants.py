@@ -4,7 +4,7 @@ DOCTOR_GROUP_NAME = "Doctors"
 GROUP_PERMISSIONS = {
     PATIENT_GROUP_NAME: {
         ("appointments", "appointment"): ["view", "add", "change", "delete"],
-        ("appointments", "review"): ["view", "add", "change", "delete"],
+        ("reviews", "review"): ["view", "add", "change", "delete"],
         ("specialists", "doctor"): ["view"],
         ("specialists", "service"): ["view"],
         ("specialists", "department"): ["view"],
@@ -14,6 +14,6 @@ GROUP_PERMISSIONS = {
         ("specialists", "service"): ["view"],
         ("specialists", "department"): ["view"],
         ("appointments", "appointment"): ["view"],
-        ("appointments", "review"): ["view"],
+        ("reviews", "review"): ["view"],
     },
 }

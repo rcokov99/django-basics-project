@@ -1,12 +1,13 @@
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from appointments.forms import AppointmentForm, AppointmentDeleteForm, ReviewForm
+from appointments.forms import AppointmentForm, AppointmentDeleteForm
 from appointments.models import Appointment
 from specialists.models import Doctor
 
 
 def appointment_list_view(request):
-    appointments = Appointment.objects.select_related('doctor', 'service')
+    appointments = Appointment.objects.select_related('doctor', 'service', 'patient')
 
     doctor_id = request.GET.get('doctor', '')
     status_filter = request.GET.get('status', '')
@@ -32,6 +33,7 @@ def appointment_list_view(request):
     return render(request, 'appointments/appointment_list.html', context)
 
 
+@login_required
 def appointment_create_view(request):
     initial = {}
     doctor_id = request.GET.get('doctor')
@@ -43,7 +45,9 @@ def appointment_create_view(request):
     if request.method == 'POST':
         form = AppointmentForm(request.POST)
         if form.is_valid():
-            form.save()
+            appointment = form.save(commit=False)
+            appointment.patient = request.user
+            appointment.save()
             return redirect('appointments:appointment-list')
     else:
         form = AppointmentForm(initial=initial)
@@ -85,23 +89,3 @@ def appointment_delete_view(request, pk):
         'appointment': appointment,
     }
     return render(request, 'appointments/appointment_delete.html', context)
-
-
-def review_create_view(request, doctor_pk):
-    doctor = get_object_or_404(Doctor, pk=doctor_pk)
-
-    if request.method == 'POST':
-        form = ReviewForm(request.POST)
-        if form.is_valid():
-            review = form.save(commit=False)
-            review.doctor = doctor
-            review.save()
-            return redirect('specialists:doctor-detail', pk=doctor.pk)
-    else:
-        form = ReviewForm()
-
-    context = {
-        'form': form,
-        'doctor': doctor,
-    }
-    return render(request, 'appointments/review_form.html', context)

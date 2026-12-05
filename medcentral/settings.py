@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'specialists',
     'appointments',
     'accounts',
+    'reviews',
 ]
 
 MIDDLEWARE = [

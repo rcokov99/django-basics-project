@@ -1,3 +1,5 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Count, F, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -49,19 +51,28 @@ def doctor_list_view(request):
 
 def doctor_detail_view(request, pk):
     doctor = get_object_or_404(
-        Doctor.objects.select_related('department').prefetch_related(
-            'services', 'reviews', 'appointments'
+        Doctor.objects.select_related('department', 'user').prefetch_related(
+            'services', 'reviews__author', 'appointments__patient'
         ),
         pk=pk,
     )
     return render(request, 'specialists/doctor_detail.html', {'doctor': doctor})
 
 
+@login_required
 def doctor_create_view(request):
+    existing_profile = Doctor.objects.filter(user=request.user).first()
+    if existing_profile:
+        messages.info(request, 'You already have a doctor profile; redirecting to edit.')
+        return redirect('specialists:doctor-edit', pk=existing_profile.pk)
+
     if request.method == 'POST':
         form = DoctorForm(request.POST)
         if form.is_valid():
-            doctor = form.save()
+            doctor = form.save(commit=False)
+            doctor.user = request.user
+            doctor.save()
+            form.save_m2m()
             return redirect('specialists:doctor-detail', pk=doctor.pk)
     else:
         form = DoctorForm()

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.validators import MinLengthValidator, MinValueValidator
 from django.db import models
 from django.db.models import Avg
@@ -30,6 +31,13 @@ class Service(models.Model):
 
 
 class Doctor(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='doctor_profile',
+    )
     full_name = models.CharField(
         max_length=100,
         validators=[MinLengthValidator(3, message="Doctor's name must be at least 3 characters long.")]
@@ -48,6 +56,12 @@ class Doctor(models.Model):
         Service,
         related_name='doctors',
         blank=True
+    )
+
+    favorited_by = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        related_name='favorite_doctors',
+        blank=True,
     )
 
     class Meta:
