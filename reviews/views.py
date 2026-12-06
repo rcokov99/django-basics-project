@@ -68,6 +68,9 @@ class ReviewUpdateView(
     context_object_name = 'review'
     success_message = 'Your review has been updated.'
 
+    def get_queryset(self):
+        return super().get_queryset().select_related('doctor')
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['doctor'] = self.object.doctor
@@ -82,6 +85,9 @@ class ReviewDeleteView(LoginRequiredMixin, OwnerRequiredMixin, DeleteView):
     template_name = 'reviews/review_delete.html'
     owner_field = 'author'
     context_object_name = 'review'
+
+    def get_queryset(self):
+        return super().get_queryset().select_related('doctor')
 
     def form_valid(self, form):
         response = super().form_valid(form)
