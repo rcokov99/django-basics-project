@@ -67,6 +67,15 @@
                             </div>
                             <div class="rating">{{ review.rating|stars }}</div>
                             <p class="mb-0">{{ review.comment }}</p>
+
+                            {% if user.is_superuser or review.author_id == user.pk %}
+                                <div class="mt-2">
+                                    <a href="{% url 'reviews:review-edit' review.pk %}"
+                                       class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    <a href="{% url 'reviews:review-delete' review.pk %}"
+                                       class="btn btn-sm btn-outline-danger">Delete</a>
+                                </div>
+                            {% endif %}
                         </div>
                     {% empty %}
                         <p class="text-muted mb-0">No reviews yet. Be the first to leave one.</p>
