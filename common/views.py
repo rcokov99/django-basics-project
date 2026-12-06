@@ -1,21 +1,24 @@
 from django.db.models import Avg, F
-from django.shortcuts import render
-from specialists.models import Doctor, Department
+from django.views.generic import TemplateView
+
 from appointments.models import Appointment
+from specialists.models import Department, Doctor
 
 
-def home_view(request):
-    top_doctors = (
-        Doctor.objects
-        .select_related('department')
-        .annotate(avg_rating=Avg('reviews__rating'))
-        .order_by(F('avg_rating').desc(nulls_last=True), '-years_of_experience', 'full_name')[:3]
-    )
+class HomeView(TemplateView):
+    """Landing page with site statistics and the top rated doctors."""
 
-    context = {
-        'doctor_count': Doctor.objects.count(),
-        'department_count': Department.objects.count(),
-        'appointment_count': Appointment.objects.count(),
-        'top_doctors': top_doctors,
-    }
-    return render(request, 'common/home.html', context)
+    template_name = 'common/home.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['doctor_count'] = Doctor.objects.count()
+        context['department_count'] = Department.objects.count()
+        context['appointment_count'] = Appointment.objects.count()
+        context['top_doctors'] = (
+            Doctor.objects
+            .select_related('department')
+            .annotate(avg_rating=Avg('reviews__rating'))
+            .order_by(F('avg_rating').desc(nulls_last=True), '-years_of_experience', 'full_name')[:3]
+        )
+        return context
