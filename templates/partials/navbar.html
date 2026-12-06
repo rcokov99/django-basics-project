@@ -11,8 +11,10 @@
                 <li class="nav-item"><a class="nav-link" href="{% url 'specialists:department-list' %}">Departments</a>
                 </li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'specialists:service-list' %}">Services</a></li>
-                <li class="nav-item"><a class="nav-link"
-                                        href="{% url 'appointments:appointment-list' %}">Appointments</a></li>
+                {% if user.is_authenticated %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'appointments:appointment-list' %}">Appointments</a>
+                    </li>
+                {% endif %}
 
                 {% if user.is_authenticated %}
                     <li class="nav-item d-flex align-items-center">

@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.validators import MinLengthValidator, MinValueValidator
 from django.db import models
 from django.db.models import Avg
+from django.urls import reverse
 
 
 class Department(models.Model):
@@ -69,6 +70,9 @@ class Doctor(models.Model):
 
     def __str__(self):
         return f"Dr. {self.full_name} ({self.specialty})"
+
+    def get_absolute_url(self):
+        return reverse('specialists:doctor-detail', kwargs={'pk': self.pk})
 
     @property
     def average_rating(self):

@@ -196,3 +196,34 @@ class DoctorDeleteForm(DoctorForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.disabled = True
+            field.required = False
+
+
+class DoctorFilterForm(BootstrapFormMixin, forms.Form):
+    SORT_CHOICES = [
+        ('', 'Default sorting'),
+        ('name', 'Name (A–Z)'),
+        ('experience', 'Most experienced'),
+        ('rating', 'Highest rated'),
+    ]
+
+    q = forms.CharField(
+        required=False,
+        label='Search',
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Search by name or specialty...',
+        }),
+    )
+    department = forms.ModelChoiceField(
+        queryset=Department.objects.order_by('name'),
+        required=False,
+        empty_label='All departments',
+        label='Department',
+        widget=forms.Select(),
+    )
+    sort = forms.ChoiceField(
+        choices=SORT_CHOICES,
+        required=False,
+        label='Sort by',
+        widget=forms.Select(),
+    )

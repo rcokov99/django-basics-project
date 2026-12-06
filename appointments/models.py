@@ -1,8 +1,15 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from specialists.models import Doctor, Service
 
+class AppointmentQuerySet(models.QuerySet):
+    def upcoming(self):
+        return self.filter(appointment_date_time__gte=timezone.now())
+
+    def past(self):
+        return self.filter(appointment_date_time__lt=timezone.now())
 
 class Appointment(models.Model):
     doctor = models.ForeignKey(Doctor, on_delete=models.CASCADE, related_name='appointments')
@@ -13,6 +20,8 @@ class Appointment(models.Model):
         related_name='appointments',
     )
     appointment_date_time = models.DateTimeField()
+
+    objects = AppointmentQuerySet.as_manager()
 
     class Meta:
         ordering = ['appointment_date_time']

@@ -34,12 +34,17 @@
                     <p>{{ doctor.bio|linebreaks }}</p>
 
                     <div class="d-flex gap-2 mt-4">
-                        <a href="{% url 'appointments:appointment-create' %}?doctor={{ doctor.pk }}"
-                           class="btn btn-primary">Book appointment</a>
-                        <a href="{% url 'specialists:doctor-edit' doctor.pk %}"
-                           class="btn btn-outline-secondary">Edit</a>
-                        <a href="{% url 'specialists:doctor-delete' doctor.pk %}"
-                           class="btn btn-outline-danger">Delete</a>
+                        {% if perms.appointments.add_appointment %}
+                            <a href="{% url 'appointments:appointment-create' %}?doctor={{ doctor.pk }}"
+                               class="btn btn-primary">Book appointment</a>
+                        {% endif %}
+
+                        {% if user.is_superuser or user.is_authenticated and doctor.user_id == user.pk %}
+                            <a href="{% url 'specialists:doctor-edit' doctor.pk %}"
+                               class="btn btn-outline-secondary">Edit</a>
+                            <a href="{% url 'specialists:doctor-delete' doctor.pk %}"
+                               class="btn btn-outline-danger">Delete</a>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -48,7 +53,7 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h3 class="mb-0">Patient reviews</h3>
-                        {% if user.is_authenticated %}
+                        {% if perms.reviews.add_review and doctor.user_id != user.pk %}
                             <a href="{% url 'reviews:review-create' doctor.pk %}"
                                class="btn btn-outline-primary btn-sm">+ Leave a review</a>
                         {% endif %}
@@ -88,14 +93,14 @@
             </div>
 
             <div class="card shadow-sm">
-                <div class="card-header">Booked slots</div>
+                <div class="card-header">Upcoming booked slots</div>
                 <ul class="list-group list-group-flush">
                     {% for appointment in doctor.appointments.all %}
                         <li class="list-group-item">
                             {{ appointment.appointment_date_time|date:"D, d M Y H:i" }}
                         </li>
                     {% empty %}
-                        <li class="list-group-item text-muted">No appointments booked.</li>
+                        <li class="list-group-item text-muted">No upcoming appointments.</li>
                     {% endfor %}
                 </ul>
             </div>

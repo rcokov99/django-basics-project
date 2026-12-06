@@ -5,34 +5,15 @@
 {% block content %}
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1>Our Specialists</h1>
-        <a href="{% url 'specialists:doctor-create' %}" class="btn btn-primary">+ Add Doctor</a>
+        {% if perms.specialists.add_doctor %}
+            <a href="{% url 'specialists:doctor-create' %}" class="btn btn-primary">+ Add Doctor</a>
+        {% endif %}
     </div>
 
     <form method="get" class="row g-3 mb-4 bg-white p-3 rounded shadow-sm">
-        <div class="col-md-4">
-            <input type="text" name="q" value="{{ search_query }}" class="form-control"
-                   placeholder="Search by name or specialty...">
-        </div>
-        <div class="col-md-4">
-            <select name="department" class="form-select">
-                <option value="">All Departments</option>
-                {% for dept in departments %}
-                    <option value="{{ dept.pk }}"
-                            {% if selected_department == dept.pk|stringformat:"s" %}selected{% endif %}>
-                        {{ dept.name }}
-                    </option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-2">
-            <select name="sort" class="form-select">
-                <option value="">Sort by...</option>
-                <option value="experience" {% if selected_sort == 'experience' %}selected{% endif %}>Most Experienced
-                </option>
-                <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Highest Rated</option>
-                <option value="name" {% if selected_sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
-            </select>
-        </div>
+        <div class="col-md-4">{{ form.q }}</div>
+        <div class="col-md-3">{{ form.department }}</div>
+        <div class="col-md-3">{{ form.sort }}</div>
         <div class="col-md-2 d-grid">
             <button type="submit" class="btn btn-primary">Filter</button>
         </div>
@@ -47,9 +28,37 @@
             <div class="col-12">
                 <div class="alert alert-info">
                     No doctors found matching your criteria.
-                    <a href="{% url 'specialists:doctor-create' %}">Add a doctor</a>
+                    {% if perms.specialists.add_doctor %}
+                        <a href="{% url 'specialists:doctor-create' %}">Add a doctor</a>
+                    {% endif %}
                 </div>
             </div>
         {% endfor %}
     </div>
+
+    {% if is_paginated %}
+        <nav aria-label="Doctor pages" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Previous</span></li>
+                {% endif %}
+
+                <li class="page-item disabled">
+                    <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                </li>
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next</span></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
 {% endblock %}

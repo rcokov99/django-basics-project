@@ -1,181 +1,176 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.db.models import Avg, Count, F, Q
-from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.contrib.messages.views import SuccessMessageMixin
+from django.db.models import Avg, Count, F, Prefetch, Q
+from django.shortcuts import redirect
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
+from appointments.models import Appointment
+from common.mixins import OwnerRequiredMixin
 from specialists.forms import (
     DepartmentForm,
-    ServiceForm,
-    DoctorForm,
     DoctorDeleteForm,
+    DoctorFilterForm,
+    DoctorForm,
+    ServiceForm,
 )
 from specialists.models import Department, Doctor, Service
 
 
-def doctor_list_view(request):
-    doctors = Doctor.objects.select_related('department').annotate(
-        avg_rating=Avg('reviews__rating')
-    )
+class DoctorListView(ListView):
+    model = Doctor
+    template_name = 'specialists/doctor_list.html'
+    context_object_name = 'doctors'
+    paginate_by = 6
 
-    search_query = request.GET.get('q', '').strip()
-    department_id = request.GET.get('department', '')
-    sort_by = request.GET.get('sort', '')
-
-    if search_query:
-        doctors = doctors.filter(
-            Q(full_name__icontains=search_query)
-            | Q(specialty__icontains=search_query)
-        )
-
-    if department_id and department_id.isdigit():
-        doctors = doctors.filter(department_id=department_id)
-
-    sort_mapping = {
+    SORT_MAPPING = {
         'experience': ('-years_of_experience', 'full_name'),
         'rating': (F('avg_rating').desc(nulls_last=True), 'full_name'),
         'name': ('full_name',),
     }
 
-    order_expressions = sort_mapping.get(sort_by, ('full_name',))
-    doctors = doctors.order_by(*order_expressions)
+    def get_queryset(self):
+        queryset = Doctor.objects.select_related('department').annotate(
+            avg_rating=Avg('reviews__rating')
+        )
+        self.filter_form = DoctorFilterForm(self.request.GET or None)
 
-    context = {
-        'doctors': doctors,
-        'departments': Department.objects.all(),
-        'search_query': search_query,
-        'selected_department': department_id,
-        'selected_sort': sort_by,
-    }
-    return render(request, 'specialists/doctor_list.html', context)
+        order_expressions = ('full_name',)
+        if self.filter_form.is_valid():
+            search_query = (self.filter_form.cleaned_data.get('q') or '').strip()
+            department = self.filter_form.cleaned_data.get('department')
+            sort_by = self.filter_form.cleaned_data.get('sort') or ''
 
+            if search_query:
+                queryset = queryset.filter(
+                    Q(full_name__icontains=search_query)
+                    | Q(specialty__icontains=search_query)
+                )
 
-def doctor_detail_view(request, pk):
-    doctor = get_object_or_404(
-        Doctor.objects.select_related('department', 'user').prefetch_related(
-            'services', 'reviews__author', 'appointments__patient'
-        ),
-        pk=pk,
-    )
-    return render(request, 'specialists/doctor_detail.html', {'doctor': doctor})
+            if department:
+                queryset = queryset.filter(department=department)
 
+            order_expressions = self.SORT_MAPPING.get(sort_by, ('full_name',))
 
-@login_required
-def doctor_create_view(request):
-    existing_profile = Doctor.objects.filter(user=request.user).first()
-    if existing_profile:
-        messages.info(request, 'You already have a doctor profile; redirecting to edit.')
-        return redirect('specialists:doctor-edit', pk=existing_profile.pk)
+        return queryset.order_by(*order_expressions)
 
-    if request.method == 'POST':
-        form = DoctorForm(request.POST)
-        if form.is_valid():
-            doctor = form.save(commit=False)
-            doctor.user = request.user
-            doctor.save()
-            form.save_m2m()
-            return redirect('specialists:doctor-detail', pk=doctor.pk)
-    else:
-        form = DoctorForm()
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        query_params = self.request.GET.copy()
+        query_params.pop('page', None)
 
-    context = {
-        'form': form,
-        'departments_exist': Department.objects.exists(),
-        'services_exist': Service.objects.exists(),
-    }
-    return render(request, 'specialists/doctor_form.html', context)
+        context['form'] = self.filter_form
+        context['querystring'] = query_params.urlencode()
+        return context
 
 
-def doctor_edit_view(request, pk):
-    doctor = get_object_or_404(Doctor, pk=pk)
-    if request.method == 'POST':
-        form = DoctorForm(request.POST, instance=doctor)
-        if form.is_valid():
-            form.save()
-            return redirect('specialists:doctor-detail', pk=doctor.pk)
-    else:
-        form = DoctorForm(instance=doctor)
+class DoctorDetailView(DetailView):
+    model = Doctor
+    template_name = 'specialists/doctor_detail.html'
+    context_object_name = 'doctor'
 
-    context = {
-        'form': form,
-        'doctor': doctor,
-        'departments_exist': Department.objects.exists(),
-        'services_exist': Service.objects.exists(),
-    }
-    return render(request, 'specialists/doctor_form.html', context)
+    def get_queryset(self):
+        upcoming_appointments = Appointment.objects.upcoming().order_by('appointment_date_time')
+        return Doctor.objects.select_related('department', 'user').prefetch_related(
+            'services',
+            'reviews__author',
+            Prefetch('appointments', queryset=upcoming_appointments),
+        )
 
 
-def doctor_delete_view(request, pk):
-    doctor = get_object_or_404(Doctor, pk=pk)
-    if request.method == 'POST':
-        doctor.delete()
-        return redirect('specialists:doctor-list')
+class DoctorCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+    model = Doctor
+    form_class = DoctorForm
+    template_name = 'specialists/doctor_form.html'
+    permission_required = 'specialists.add_doctor'
+    permission_denied_message = 'You do not have permission to create a doctor profile.'
 
-    form = DoctorDeleteForm(instance=doctor)
-    context = {
-        'form': form,
-        'doctor': doctor,
-    }
-    return render(request, 'specialists/doctor_delete.html', context)
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and hasattr(request.user, 'doctor_profile'):
+            messages.info(request, 'You already have a doctor profile; redirecting to edit.')
+            return redirect('specialists:doctor-edit', pk=request.user.doctor_profile.pk)
+        return super().dispatch(request, *args, **kwargs)
 
+    def form_valid(self, form):
+        form.instance.user = self.request.user
+        return super().form_valid(form)
 
-def department_list_view(request):
-    departments = Department.objects.annotate(
-        doctor_total=Count('doctors')
-    ).order_by('name')
-
-    context = {
-        'departments': departments,
-    }
-    return render(request, 'specialists/department_list.html', context)
-
-
-def department_create_view(request):
-    if request.method == 'POST':
-        form = DepartmentForm(request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect('specialists:department-list')
-    else:
-        form = DepartmentForm()
-
-    context = {
-        'form': form,
-    }
-    return render(request, 'specialists/department_form.html', context)
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['departments_exist'] = Department.objects.exists()
+        context['services_exist'] = Service.objects.exists()
+        return context
 
 
-def service_list_view(request):
-    services = Service.objects.annotate(
-        doctor_total=Count('doctors')
-    ).order_by('name')
+class DoctorUpdateView(LoginRequiredMixin, OwnerRequiredMixin, UpdateView):
+    model = Doctor
+    form_class = DoctorForm
+    template_name = 'specialists/doctor_form.html'
+    context_object_name = 'doctor'
+    owner_field = 'user'
+    permission_denied_message = 'You do not have permission to edit this doctor profile.'
 
-    context = {
-        'services': services,
-    }
-    return render(request, 'specialists/service_list.html', context)
-
-
-def service_create_view(request):
-    if request.method == 'POST':
-        form = ServiceForm(request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect('specialists:service-list')
-    else:
-        form = ServiceForm()
-
-    context = {
-        'form': form,
-    }
-    return render(request, 'specialists/service_form.html', context)
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['departments_exist'] = Department.objects.exists()
+        context['services_exist'] = Service.objects.exists()
+        return context
 
 
-def service_detail_view(request, pk):
-    service = get_object_or_404(
-        Service.objects.prefetch_related('doctors'),
-        pk=pk,
-    )
-    context = {
-        'service': service,
-    }
-    return render(request, 'specialists/service_detail.html', context)
+class DoctorDeleteView(LoginRequiredMixin, OwnerRequiredMixin, DeleteView):
+    model = Doctor
+    form_class = DoctorDeleteForm
+    template_name = 'specialists/doctor_delete.html'
+    context_object_name = 'doctor'
+    owner_field = 'user'
+    permission_denied_message = 'You do not have permission to delete this doctor profile.'
+    success_url = reverse_lazy('specialists:doctor-list')
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['instance'] = self.object
+        return kwargs
+
+class DepartmentListView(ListView):
+    template_name = 'specialists/department_list.html'
+    context_object_name = 'departments'
+
+    def get_queryset(self):
+        return Department.objects.annotate(doctor_total=Count('doctors')).order_by('name')
+
+
+class DepartmentCreateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    model = Department
+    form_class = DepartmentForm
+    template_name = 'specialists/department_form.html'
+    permission_required = 'specialists.add_department'
+    success_url = reverse_lazy('specialists:department-list')
+    success_message = 'Department "%(name)s" was created successfully.'
+
+
+class ServiceListView(ListView):
+    model = Service
+    template_name = 'specialists/service_list.html'
+    context_object_name = 'services'
+
+    def get_queryset(self):
+        return Service.objects.annotate(doctor_total=Count('doctors')).order_by('name')
+
+
+class ServiceDetailView(DetailView):
+    model = Service
+    template_name = 'specialists/service_detail.html'
+    context_object_name = 'service'
+
+    def get_queryset(self):
+        return Service.objects.prefetch_related('doctors')
+
+
+class ServiceCreateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    model = Service
+    form_class = ServiceForm
+    template_name = 'specialists/service_form.html'
+    permission_required = 'specialists.add_service'
+    success_url = reverse_lazy('specialists:service-list')
+    success_message = 'Service "%(name)s" was created successfully.'

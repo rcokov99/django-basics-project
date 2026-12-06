@@ -35,12 +35,14 @@
                                 <h6 class="card-subtitle mb-2 text-muted">{{ doctor.specialty }}</h6>
                                 <p class="card-text text-muted small">{{ doctor.bio|truncatechars:100 }}</p>
                             </div>
-                            <div class="mt-3">
-                                <a href="{% url 'appointments:appointment-create' %}?doctor={{ doctor.pk }}&service={{ service.pk }}"
-                                   class="btn btn-sm btn-outline-primary">
-                                    Book Appointment
-                                </a>
-                            </div>
+                            {% if perms.appointments.add_appointment %}
+                                <div class="mt-3">
+                                    <a href="{% url 'appointments:appointment-create' %}?doctor={{ doctor.pk }}&service={{ service.pk }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Book Appointment
+                                    </a>
+                                </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
