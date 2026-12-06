@@ -1,91 +1,128 @@
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth.mixins import (
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+)
+from django.contrib.messages.views import SuccessMessageMixin
+from django.db.models import Q
+from django.urls import reverse_lazy
 from django.utils import timezone
-from appointments.forms import AppointmentForm, AppointmentDeleteForm
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+
+from appointments.forms import (
+    AppointmentDeleteForm,
+    AppointmentFilterForm,
+    AppointmentForm,
+)
+from appointments.mixins import AppointmentConflictMixin
 from appointments.models import Appointment
+from common.mixins import OwnerRequiredMixin
 from specialists.models import Doctor
 
 
-def appointment_list_view(request):
-    appointments = Appointment.objects.select_related('doctor', 'service', 'patient')
+class AppointmentListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    template_name = 'appointments/appointment_list.html'
+    context_object_name = 'appointments'
+    permission_required = 'appointments.view_appointment'
+    paginate_by = 10
 
-    doctor_id = request.GET.get('doctor', '')
-    status_filter = request.GET.get('status', '')
+    def get_queryset(self):
+        user = self.request.user
+        queryset = Appointment.objects.select_related('doctor', 'service', 'patient')
 
-    if doctor_id and doctor_id.isdigit():
-        appointments = appointments.filter(doctor_id=doctor_id)
+        if not user.is_superuser:
+            queryset = queryset.filter(Q(patient=user) | Q(doctor__user=user))
 
-    now = timezone.now()
-    if status_filter == 'upcoming':
-        appointments = appointments.filter(appointment_date_time__gte=now)
-    elif status_filter == 'past':
-        appointments = appointments.filter(appointment_date_time__lt=now)
+        self.filter_form = AppointmentFilterForm(self.request.GET)
+        if self.filter_form.is_valid():
+            doctor = self.filter_form.cleaned_data.get('doctor')
+            status = self.filter_form.cleaned_data.get('status')
 
-    appointments = appointments.order_by('appointment_date_time')
+            if doctor:
+                queryset = queryset.filter(doctor=doctor)
+            if status == 'upcoming':
+                queryset = queryset.upcoming()
+            elif status == 'past':
+                queryset = queryset.past()
 
-    context = {
-        'appointments': appointments,
-        'doctors': Doctor.objects.all(),
-        'selected_doctor': doctor_id,
-        'selected_status': status_filter,
-        'now': now,
-    }
-    return render(request, 'appointments/appointment_list.html', context)
+        return queryset.order_by('appointment_date_time')
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        query_params = self.request.GET.copy()
+        query_params.pop('page', None)
 
-@login_required
-def appointment_create_view(request):
-    initial = {}
-    doctor_id = request.GET.get('doctor')
-    service_id = request.GET.get('service')
-    if doctor_id and doctor_id.isdigit():
-        initial['doctor'] = doctor_id
-    if service_id and service_id.isdigit():
-        initial['service'] = service_id
-    if request.method == 'POST':
-        form = AppointmentForm(request.POST)
-        if form.is_valid():
-            appointment = form.save(commit=False)
-            appointment.patient = request.user
-            appointment.save()
-            return redirect('appointments:appointment-list')
-    else:
-        form = AppointmentForm(initial=initial)
-
-    context = {
-        'form': form,
-        'doctors_exist': Doctor.objects.exists(),
-    }
-    return render(request, 'appointments/appointment_form.html', context)
+        context['form'] = self.filter_form
+        context['querystring'] = query_params.urlencode()
+        context['now'] = timezone.now()
+        return context
 
 
-def appointment_edit_view(request, pk):
-    appointment = get_object_or_404(Appointment, pk=pk)
-    if request.method == 'POST':
-        form = AppointmentForm(request.POST, instance=appointment)
-        if form.is_valid():
-            form.save()
-            return redirect('appointments:appointment-list')
-    else:
-        form = AppointmentForm(instance=appointment)
+class AppointmentCreateView(
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    AppointmentConflictMixin,
+    SuccessMessageMixin,
+    CreateView,
+):
+    model = Appointment
+    form_class = AppointmentForm
+    template_name = 'appointments/appointment_form.html'
+    permission_required = 'appointments.add_appointment'
+    success_message = 'Appointment booked successfully.'
+    success_url = reverse_lazy('appointments:appointment-list')
 
-    context = {
-        'form': form,
-        'appointment': appointment,
-        'doctors_exist': Doctor.objects.exists(),
-    }
-    return render(request, 'appointments/appointment_form.html', context)
+    def get_initial(self):
+        initial = super().get_initial().copy()
+        doctor_id = self.request.GET.get('doctor')
+        service_id = self.request.GET.get('service')
+
+        if doctor_id and doctor_id.isdigit():
+            initial['doctor'] = doctor_id
+        if service_id and service_id.isdigit():
+            initial['service'] = service_id
+
+        return initial
+
+    def form_valid(self, form):
+        form.instance.patient = self.request.user
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['doctors_exist'] = Doctor.objects.exists()
+        return context
 
 
-def appointment_delete_view(request, pk):
-    appointment = get_object_or_404(Appointment, pk=pk)
-    if request.method == 'POST':
-        appointment.delete()
-        return redirect('appointments:appointment-list')
+class AppointmentUpdateView(
+    LoginRequiredMixin,
+    OwnerRequiredMixin,
+    AppointmentConflictMixin,
+    SuccessMessageMixin,
+    UpdateView,
+):
+    model = Appointment
+    form_class = AppointmentForm
+    template_name = 'appointments/appointment_form.html'
+    owner_field = 'patient'
+    context_object_name = 'appointment'
+    success_message = 'Appointment updated successfully.'
+    success_url = reverse_lazy('appointments:appointment-list')
 
-    form = AppointmentDeleteForm(instance=appointment)
-    context = {
-        'form': form,
-        'appointment': appointment,
-    }
-    return render(request, 'appointments/appointment_delete.html', context)
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['doctors_exist'] = Doctor.objects.exists()
+        return context
+
+
+class AppointmentDeleteView(LoginRequiredMixin, OwnerRequiredMixin, DeleteView):
+    model = Appointment
+    form_class = AppointmentDeleteForm
+    template_name = 'appointments/appointment_delete.html'
+    owner_field = 'patient'
+    context_object_name = 'appointment'
+    success_url = reverse_lazy('appointments:appointment-list')
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['instance'] = self.object
+        return kwargs

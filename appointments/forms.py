@@ -3,6 +3,7 @@ from django import forms
 from django.core.exceptions import NON_FIELD_ERRORS
 from django.utils import timezone
 from appointments.models import Appointment
+from specialists.models import Doctor
 from common.forms import BootstrapFormMixin
 
 
@@ -108,3 +109,27 @@ class AppointmentDeleteForm(AppointmentForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.disabled = True
+            field.required = False
+
+    def clean_appointment_date_time(self):
+        return self.cleaned_data.get('appointment_date_time')
+
+    def clean(self):
+        return self.cleaned_data
+
+class AppointmentFilterForm(BootstrapFormMixin, forms.Form):
+    STATUS_CHOICES = [
+        ('', 'All appointments'),
+        ('upcoming', 'Upcoming'),
+        ('past', 'Past'),
+    ]
+
+    doctor = forms.ModelChoiceField(
+        queryset=Doctor.objects.order_by('full_name'),
+        required=False,
+        empty_label='All doctors',
+    )
+    status = forms.ChoiceField(
+        choices=STATUS_CHOICES,
+        required=False,
+    )

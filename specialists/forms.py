@@ -198,6 +198,12 @@ class DoctorDeleteForm(DoctorForm):
             field.disabled = True
             field.required = False
 
+    def clean_full_name(self):
+        return self.cleaned_data.get('full_name')
+
+    def clean_years_of_experience(self):
+        return self.cleaned_data.get('years_of_experience')
+
 
 class DoctorFilterForm(BootstrapFormMixin, forms.Form):
     SORT_CHOICES = [

@@ -11,24 +11,8 @@
     </div>
 
     <form method="get" class="row g-3 mb-4 bg-white p-3 rounded shadow-sm">
-        <div class="col-md-5">
-            <select name="doctor" class="form-select">
-                <option value="">All doctors</option>
-                {% for doctor in doctors %}
-                    <option value="{{ doctor.pk }}"
-                            {% if selected_doctor == doctor.pk|stringformat:"s" %}selected{% endif %}>
-                        Dr. {{ doctor.full_name }}
-                    </option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-md-5">
-            <select name="status" class="form-select">
-                <option value="">All appointments</option>
-                <option value="upcoming" {% if selected_status == 'upcoming' %}selected{% endif %}>Upcoming</option>
-                <option value="past" {% if selected_status == 'past' %}selected{% endif %}>Past</option>
-            </select>
-        </div>
+        <div class="col-md-5">{{ form.doctor }}</div>
+        <div class="col-md-5">{{ form.status }}</div>
         <div class="col-md-2 d-grid">
             <button type="submit" class="btn btn-primary">Filter</button>
         </div>
@@ -85,6 +69,8 @@
                 </table>
             </div>
         </div>
+
+        {% include 'partials/pagination.html' %}
     {% else %}
         <div class="alert alert-info">
             No appointments found.
