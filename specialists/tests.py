@@ -5,7 +5,8 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.constants import PATIENT_GROUP_NAME
-from specialists.models import Department, Doctor
+from reviews.models import Review
+from specialists.models import Department, Doctor, Service
 
 User = get_user_model()
 
@@ -34,7 +35,7 @@ class FavoriteAndTagTests(TestCase):
 
         cls.doctor = Doctor.objects.create(
             user=cls.doctor_user,
-            full_name="John Doev",
+            full_name="Andrei Petrov",
             specialty="Cardiologist",
             bio="Experienced cardiologist.",
             years_of_experience=10,
@@ -80,3 +81,100 @@ class FavoriteAndTagTests(TestCase):
         template = Template("{% load doctor_tags %}{% doctor_card doctor %}")
         rendered = template.render(Context({"doctor": self.doctor}))
         self.assertNotIn("★ Favorite", rendered)
+
+
+class DoctorOwnershipAndSearchTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.department = Department.objects.create(
+            name="Cardiology",
+            description="Heart and vascular care.",
+        )
+        cls.service = Service.objects.create(
+            name="Consultation",
+            description="Standard heart consultation.",
+            price="100.00",
+            duration_minutes=30,
+        )
+
+        cls.patient_user = User.objects.create_user(
+            username="patient_one",
+            email="patient_one@email.com",
+            password="testpassword123",
+        )
+        cls.second_patient_user = User.objects.create_user(
+            username="patient_two",
+            email="patient_two@email.com",
+            password="testpassword123",
+        )
+        patients_group = Group.objects.get(name=PATIENT_GROUP_NAME)
+        cls.patient_user.groups.add(patients_group)
+        cls.second_patient_user.groups.add(patients_group)
+
+        cls.doctor_user = User.objects.create_user(
+            username="doctor_koleva",
+            email="koleva@example.com",
+            password="testpassword123",
+        )
+        cls.doctor_koleva = Doctor.objects.create(
+            user=cls.doctor_user,
+            full_name="Elena Koleva",
+            specialty="Cardiologist",
+            bio="Experienced cardiologist.",
+            years_of_experience=10,
+            department=cls.department,
+        )
+        cls.doctor_koleva.services.add(cls.service)
+
+        cls.other_doctor_user = User.objects.create_user(
+            username="doctor_petrov",
+            email="petrov@example.com",
+            password="testpassword123",
+        )
+        cls.doctor_petrov = Doctor.objects.create(
+            user=cls.other_doctor_user,
+            full_name="Andrei Petrov",
+            specialty="Cardiologist",
+            bio="Fellow cardiologist.",
+            years_of_experience=6,
+            department=cls.department,
+        )
+        cls.doctor_petrov.services.add(cls.service)
+
+    def test_other_doctor_cannot_edit_or_delete_doctor(self):
+        self.client.force_login(self.other_doctor_user)
+        edit_url = reverse("specialists:doctor-edit", args=[self.doctor_koleva.pk])
+        delete_url = reverse("specialists:doctor-delete", args=[self.doctor_koleva.pk])
+
+        self.assertEqual(self.client.get(edit_url).status_code, 403)
+        self.assertEqual(self.client.get(delete_url).status_code, 403)
+
+    def test_owner_can_access_doctor_edit(self):
+        self.client.force_login(self.doctor_user)
+        edit_url = reverse("specialists:doctor-edit", args=[self.doctor_koleva.pk])
+
+        response = self.client.get(edit_url)
+        self.assertEqual(response.status_code, 200)
+
+    def test_doctor_list_search_filters_by_query(self):
+        response = self.client.get(reverse("specialists:doctor-list"), {"q": "Koleva"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Koleva")
+        self.assertNotContains(response, "Petrov")
+
+    def test_average_rating_with_reviews_and_without_reviews(self):
+        Review.objects.create(
+            doctor=self.doctor_koleva,
+            author=self.patient_user,
+            rating=4,
+            comment="Very thorough.",
+        )
+        Review.objects.create(
+            doctor=self.doctor_koleva,
+            author=self.second_patient_user,
+            rating=5,
+            comment="Great experience.",
+        )
+
+        self.assertAlmostEqual(self.doctor_koleva.average_rating, 4.5)
+        self.assertAlmostEqual(self.doctor_petrov.average_rating, 0.0)
