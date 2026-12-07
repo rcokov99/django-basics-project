@@ -41,15 +41,35 @@ class ProfileView(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.object
-        context["upcoming_appointments"] = (
-            Appointment.objects.upcoming()
-            .filter(patient=user)
-            .select_related("doctor", "service")[:5]
-        )
-        context["my_reviews"] = (
-            Review.objects.filter(author=user)
-            .select_related("doctor")
-        )
+        is_patient = user.has_perm("appointments.add_appointment")
+        doctor_profile = getattr(user, "doctor_profile", None)
+        context["doctor_profile"] = doctor_profile
+        context["is_patient"] = is_patient
+
+        if doctor_profile is not None:
+            context["upcoming_appointments"] = (
+                Appointment.objects.upcoming()
+                .filter(doctor=doctor_profile)
+                .select_related("patient", "service")[:5]
+            )
+            context["profile_reviews"] = (
+                Review.objects.filter(doctor=doctor_profile)
+                .select_related("author")[:5]
+            )
+        elif is_patient:
+            context["upcoming_appointments"] = (
+                Appointment.objects.upcoming()
+                .filter(patient=user)
+                .select_related("doctor", "service")[:5]
+            )
+            context["profile_reviews"] = (
+                Review.objects.filter(author=user)
+                .select_related("doctor")[:5]
+            )
+        else:
+            context["upcoming_appointments"] = []
+            context["profile_reviews"] = []
+
         return context
 
 

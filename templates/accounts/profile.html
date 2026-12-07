@@ -5,71 +5,100 @@
 {% block title %}MedCentral | My profile{% endblock %}
 
 {% block content %}
-<div class="row g-4">
-    <div class="col-lg-4">
-        <div class="card shadow-sm text-center">
-            <div class="card-body">
-                {% if profile_user.profile_picture %}
-                    <img src="{{ profile_user.profile_picture.url }}" alt="Profile picture" class="avatar mb-3">
-                {% else %}
-                    <div class="avatar avatar-placeholder mb-3">{{ profile_user.username|slice:":1"|upper }}</div>
-                {% endif %}
-                <h1 class="h4">{{ profile_user }}</h1>
-                <p class="text-muted mb-1">@{{ profile_user.username }}</p>
-                {% for group in profile_user.groups.all %}
-                    <span class="badge bg-primary">{{ group.name }}</span>
-                {% endfor %}
-                <div class="d-grid gap-2 mt-4">
-                    <a href="{% url 'accounts:profile-edit' %}" class="btn btn-outline-primary">Edit profile</a>
-                    {% if profile_user.doctor_profile %}
-                        <a href="{% url 'specialists:doctor-detail' profile_user.doctor_profile.pk %}" class="btn btn-outline-secondary">View my doctor listing</a>
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    {% if profile_user.profile_picture %}
+                        <img src="{{ profile_user.profile_picture.url }}" alt="Profile picture" class="avatar mb-3">
+                    {% else %}
+                        <div class="avatar avatar-placeholder mb-3">{{ profile_user.username|slice:":1"|upper }}</div>
                     {% endif %}
+                    <h1 class="h4">{{ profile_user }}</h1>
+                    <p class="text-muted mb-1">@{{ profile_user.username }}</p>
+                    {% for group in profile_user.groups.all %}
+                        <span class="badge bg-primary">{{ group.name }}</span>
+                    {% endfor %}
+                    <div class="d-grid gap-2 mt-4">
+                        <a href="{% url 'accounts:profile-edit' %}" class="btn btn-outline-primary">Edit profile</a>
+                        {% if profile_user.doctor_profile %}
+                            <a href="{% url 'specialists:doctor-detail' profile_user.doctor_profile.pk %}"
+                               class="btn btn-outline-secondary">View my doctor listing</a>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-lg-8">
-        <div class="card shadow-sm mb-4">
-            <div class="card-header">Details</div>
-            <ul class="list-group list-group-flush">
-                <li class="list-group-item"><strong>Email:</strong> {{ profile_user.email }}</li>
-                <li class="list-group-item"><strong>Phone:</strong> {{ profile_user.phone_number|default:"Not provided" }}</li>
-                <li class="list-group-item"><strong>Date of birth:</strong> {{ profile_user.date_of_birth|date:"d M Y"|default:"Not provided" }}</li>
-            </ul>
-        </div>
-
-        <div class="card shadow-sm mb-4">
-            <div class="card-header d-flex justify-content-between">
-                <span>Upcoming appointments</span>
-                <a href="{% url 'appointments:appointment-list' %}">See all</a>
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">Details</div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item"><strong>Email:</strong> {{ profile_user.email }}</li>
+                    <li class="list-group-item">
+                        <strong>Phone:</strong> {{ profile_user.phone_number|default:"Not provided" }}</li>
+                    <li class="list-group-item"><strong>Date of
+                        birth:</strong> {{ profile_user.date_of_birth|date:"d M Y"|default:"Not provided" }}</li>
+                </ul>
             </div>
-            <ul class="list-group list-group-flush">
-                {% for appointment in upcoming_appointments %}
-                    <li class="list-group-item">
-                        {{ appointment.appointment_date_time|date:"D, d M Y H:i" }}
-                        with Dr. {{ appointment.doctor.full_name }}
-                        <small class="text-muted">({{ appointment.service.name }})</small>
-                    </li>
-                {% empty %}
-                    <li class="list-group-item text-muted">No upcoming appointments.</li>
-                {% endfor %}
-            </ul>
-        </div>
 
-        <div class="card shadow-sm">
-            <div class="card-header">My reviews</div>
-            <ul class="list-group list-group-flush">
-                {% for review in my_reviews %}
-                    <li class="list-group-item">
-                        Dr. {{ review.doctor.full_name }}
-                        <span class="rating ms-2">{{ review.rating|stars }}</span>
-                    </li>
-                {% empty %}
-                    <li class="list-group-item text-muted">You haven't written any reviews yet.</li>
-                {% endfor %}
-            </ul>
+            <div class="card shadow-sm mb-4">
+                <div class="card-header d-flex justify-content-between">
+                    <span>{% if doctor_profile %}Upcoming appointments with you{% else %}Upcoming
+                        appointments{% endif %}</span>
+                    <a href="{% url 'appointments:appointment-list' %}">See all</a>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for appointment in upcoming_appointments %}
+                        <li class="list-group-item">
+                            {{ appointment.appointment_date_time|date:"D, d M Y H:i" }}
+                            {% if doctor_profile %}
+                                with {{ appointment.patient }}
+                            {% else %}
+                                with Dr. {{ appointment.doctor.full_name }}
+                            {% endif %}
+                            <small class="text-muted">({{ appointment.service.name }})</small>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">
+                            {% if doctor_profile or is_patient %}
+                                No upcoming appointments.
+                            {% else %}
+                                Create your doctor listing to start receiving appointments.
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    {% if is_patient and not doctor_profile %}My reviews{% else %}Reviews you've received{% endif %}
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for review in profile_reviews %}
+                        <li class="list-group-item">
+                            {% if doctor_profile %}
+                                {{ review.author }}
+                            {% else %}
+                                Dr. {{ review.doctor.full_name }}
+                            {% endif %}
+                            <span class="rating ms-2">{{ review.rating|stars }}</span>
+                            <div class="text-muted small">{{ review.comment|truncatechars:120 }}</div>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">
+                            {% if doctor_profile %}
+                                No reviews yet.
+                            {% elif is_patient %}
+                                You haven't written any reviews yet.
+                            {% else %}
+                                Create your doctor listing to start receiving reviews.
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
         </div>
     </div>
-</div>
 {% endblock %}
