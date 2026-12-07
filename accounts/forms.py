@@ -7,6 +7,8 @@ from common.forms import BootstrapFormMixin
 from .constants import DOCTOR_GROUP_NAME, PATIENT_GROUP_NAME
 from .models import AppUser
 
+MAX_PROFILE_PICTURE_BYTES = 2 * 1024 * 1024  # 2 MB
+
 
 class AppUserRegistrationForm(BootstrapFormMixin, UserCreationForm):
     ROLE_CHOICES = [
@@ -103,3 +105,56 @@ class AppUserLoginForm(BootstrapFormMixin, AuthenticationForm):
         self.fields["password"].widget.attrs.update(
             {"placeholder": "Enter your password"}
         )
+
+
+class ProfileForm(BootstrapFormMixin, forms.ModelForm):
+    class Meta:
+        model = AppUser
+        fields = [
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "phone_number",
+            "date_of_birth",
+            "profile_picture",
+        ]
+        labels = {
+            "username": "Username",
+            "first_name": "First name",
+            "last_name": "Last name",
+            "email": "Email address",
+            "phone_number": "Phone number",
+            "date_of_birth": "Date of birth",
+            "profile_picture": "Profile picture",
+        }
+        help_texts = {
+            "username": "Username cannot be changed.",
+            "phone_number": "Optional—include country code if needed (e.g., +359 88 123 4567).",
+            "date_of_birth": "Optional.",
+            "profile_picture": "Optional image upload (max 2 MB).",
+        }
+        error_messages = {
+            "email": {
+                "required": "Please enter an email address.",
+                "unique": "An account with this email address already exists.",
+            },
+        }
+        widgets = {
+            "email": forms.EmailInput(attrs={"placeholder": "you@example.com"}),
+            "first_name": forms.TextInput(attrs={"placeholder": "First name"}),
+            "last_name": forms.TextInput(attrs={"placeholder": "Last name"}),
+            "phone_number": forms.TextInput(attrs={"placeholder": "+359 88 123 4567"}),
+            "date_of_birth": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].disabled = True
+        self.fields["email"].required = True
+
+    def clean_profile_picture(self):
+        picture = self.cleaned_data.get("profile_picture")
+        if picture and hasattr(picture, "size") and picture.size > MAX_PROFILE_PICTURE_BYTES:
+            raise forms.ValidationError("Profile picture must be 2 MB or smaller.")
+        return picture

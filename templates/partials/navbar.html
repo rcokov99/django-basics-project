@@ -17,9 +17,7 @@
                 {% endif %}
 
                 {% if user.is_authenticated %}
-                    <li class="nav-item d-flex align-items-center">
-                        <span class="navbar-text me-2">Hello, {{ user }}</span>
-                    </li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'accounts:profile' %}">{{ user }}</a></li>
                     <li class="nav-item d-flex align-items-center">
                         <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
                             {% csrf_token %}

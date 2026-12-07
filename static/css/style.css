@@ -35,3 +35,19 @@ body {
 .checkbox-list input[type="checkbox"] {
     margin-right: 0.5rem;
 }
+
+.avatar {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.avatar-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #6c757d;
+    color: #fff;
+    font-size: 3rem;
+}
