@@ -146,6 +146,7 @@ class DoctorDeleteView(LoginRequiredMixin, OwnerRequiredMixin, DeleteView):
 class DepartmentListView(ListView):
     template_name = 'specialists/department_list.html'
     context_object_name = 'departments'
+    paginate_by = 9
 
     def get_queryset(self):
         return Department.objects.annotate(doctor_total=Count('doctors')).order_by('name')
@@ -164,6 +165,7 @@ class ServiceListView(ListView):
     model = Service
     template_name = 'specialists/service_list.html'
     context_object_name = 'services'
+    paginate_by = 10
 
     def get_queryset(self):
         return Service.objects.annotate(doctor_total=Count('doctors')).order_by('name')
