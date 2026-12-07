@@ -68,3 +68,15 @@ class FavoriteAndTagTests(TestCase):
         response = self.client.get(reverse("specialists:doctor-create"))
         self.assertEqual(response.status_code, 403)
         self.assertTemplateUsed(response, "403.html")
+
+    def test_doctor_card_tag_renders_favorite_badge_when_in_favorite_ids(self):
+        template = Template("{% load doctor_tags %}{% doctor_card doctor %}")
+        rendered = template.render(
+            Context({"doctor": self.doctor, "favorite_ids": {self.doctor.pk}})
+        )
+        self.assertIn("★ Favorite", rendered)
+
+    def test_doctor_card_tag_omits_favorite_badge_without_favorite_ids(self):
+        template = Template("{% load doctor_tags %}{% doctor_card doctor %}")
+        rendered = template.render(Context({"doctor": self.doctor}))
+        self.assertNotIn("★ Favorite", rendered)

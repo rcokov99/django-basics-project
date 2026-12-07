@@ -2,10 +2,11 @@ from django.db.models import Avg, F
 from django.views.generic import TemplateView
 
 from appointments.models import Appointment
+from specialists.mixins import FavoriteIdsMixin
 from specialists.models import Department, Doctor
 
 
-class HomeView(TemplateView):
+class HomeView(FavoriteIdsMixin, TemplateView):
     """Landing page with site statistics and the top rated doctors."""
 
     template_name = 'common/home.html'

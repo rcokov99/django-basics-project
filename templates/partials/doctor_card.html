@@ -16,6 +16,7 @@
 
         <p class="mb-1">
             <span class="badge bg-primary">{{ doctor.department.name }}</span>
+            {% if is_favorite %}<span class="badge bg-warning text-dark">★ Favorite</span>{% endif %}
         </p>
         <p class="mb-1 text-muted small">
             {{ doctor.years_of_experience }} year{{ doctor.years_of_experience|pluralize }} of experience

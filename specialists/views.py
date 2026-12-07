@@ -15,10 +15,11 @@ from specialists.forms import (
     DoctorForm,
     ServiceForm,
 )
+from specialists.mixins import FavoriteIdsMixin
 from specialists.models import Department, Doctor, Service
 
 
-class DoctorListView(ListView):
+class DoctorListView(FavoriteIdsMixin, ListView):
     model = Doctor
     template_name = 'specialists/doctor_list.html'
     context_object_name = 'doctors'
