@@ -4,7 +4,7 @@ from django.template import Context, Template
 from django.test import TestCase
 from django.urls import reverse
 
-from accounts.constants import PATIENT_GROUP_NAME
+from accounts.constants import DOCTOR_GROUP_NAME, PATIENT_GROUP_NAME
 from reviews.models import Review
 from specialists.models import Department, Doctor, Service
 
@@ -185,4 +185,38 @@ class DoctorOwnershipAndSearchTests(TestCase):
         self.assertRedirects(
             response,
             reverse("specialists:doctor-edit", args=[self.doctor_koleva.pk]),
+        )
+
+
+class DoctorCreateInitialTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.department = Department.objects.create(
+            name="Cardiology",
+            description="Heart and vascular care.",
+        )
+        cls.profileless_doctor_user = User.objects.create_user(
+            username="new_doctor_profile",
+            email="new_doctor_profile@example.com",
+            password="testpassword123",
+            first_name="Elena",
+            last_name="Vance",
+        )
+        doctors_group = Group.objects.get(name=DOCTOR_GROUP_NAME)
+        cls.profileless_doctor_user.groups.add(doctors_group)
+
+    def test_doctor_create_prefills_full_name_and_department_from_query(self):
+        self.client.force_login(self.profileless_doctor_user)
+        response = self.client.get(
+            reverse("specialists:doctor-create"),
+            {"department": self.department.pk},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context["form"].initial["full_name"],
+            self.profileless_doctor_user.get_full_name(),
+        )
+        self.assertEqual(
+            response.context["form"].initial["department"],
+            str(self.department.pk),
         )
