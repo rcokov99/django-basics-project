@@ -51,3 +51,26 @@ body {
     color: #fff;
     font-size: 3rem;
 }
+
+.avatar-sm {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.avatar-lg {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.avatar-sm.avatar-placeholder {
+    font-size: 1.25rem;
+}
+
+.avatar-lg.avatar-placeholder {
+    font-size: 2.5rem;
+}

@@ -16,8 +16,17 @@
         <div class="col-lg-8">
             <div class="card shadow-sm mb-4">
                 <div class="card-body">
-                    <h1 class="card-title">Dr. {{ doctor.full_name }}</h1>
-                    <h5 class="text-muted">{{ doctor.specialty }}</h5>
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        {% if doctor.user and doctor.user.profile_picture %}
+                            <img src="{{ doctor.user.profile_picture.url }}" alt="{{ doctor.full_name }}" class="avatar-lg mb-3">
+                        {% else %}
+                            <div class="avatar-lg avatar-placeholder mb-3">{{ doctor.full_name|slice:":1"|upper }}</div>
+                        {% endif %}
+                        <div>
+                            <h1 class="card-title mb-0">Dr. {{ doctor.full_name }}</h1>
+                            <h5 class="text-muted mb-0">{{ doctor.specialty }}</h5>
+                        </div>
+                    </div>
                     <p>
                         <span class="badge bg-primary">{{ doctor.department.name }}</span>
                         <span class="badge bg-secondary">
@@ -62,8 +71,15 @@
 
                     {% for review in doctor.reviews.all %}
                         <div class="review border-bottom pb-3 mb-3">
-                            <div class="d-flex justify-content-between">
-                                <strong>{{ review.author }}</strong>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center">
+                                    {% if review.author.profile_picture %}
+                                        <img src="{{ review.author.profile_picture.url }}" alt="{{ review.author }}" class="avatar-sm me-2">
+                                    {% else %}
+                                        <div class="avatar-sm avatar-placeholder me-2">{{ review.author.username|slice:":1"|upper }}</div>
+                                    {% endif %}
+                                    <strong>{{ review.author }}</strong>
+                                </div>
                                 <span class="text-muted small">{{ review.created_at|date:"d M Y" }}</span>
                             </div>
                             <div class="rating">{{ review.rating|stars }}</div>

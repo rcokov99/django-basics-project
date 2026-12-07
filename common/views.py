@@ -17,7 +17,7 @@ class HomeView(TemplateView):
         context['appointment_count'] = Appointment.objects.count()
         context['top_doctors'] = (
             Doctor.objects
-            .select_related('department')
+            .select_related('department', 'user')
             .annotate(avg_rating=Avg('reviews__rating'))
             .order_by(F('avg_rating').desc(nulls_last=True), '-years_of_experience', 'full_name')[:3]
         )

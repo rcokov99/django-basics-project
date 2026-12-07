@@ -31,7 +31,7 @@ class DoctorListView(ListView):
     }
 
     def get_queryset(self):
-        queryset = Doctor.objects.select_related('department').annotate(
+        queryset = Doctor.objects.select_related('department', 'user').annotate(
             avg_rating=Avg('reviews__rating')
         )
         self.filter_form = DoctorFilterForm(self.request.GET or None)
@@ -131,6 +131,7 @@ class DoctorDeleteView(LoginRequiredMixin, OwnerRequiredMixin, DeleteView):
         kwargs = super().get_form_kwargs()
         kwargs['instance'] = self.object
         return kwargs
+
 
 class DepartmentListView(ListView):
     template_name = 'specialists/department_list.html'
