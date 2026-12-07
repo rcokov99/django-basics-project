@@ -62,3 +62,9 @@ class FavoriteAndTagTests(TestCase):
         template = Template("{% load doctor_tags %}{% doctor_card doctor %}")
         rendered = template.render(Context({"doctor": self.doctor}))
         self.assertIn(self.doctor.full_name, rendered)
+
+    def test_doctor_create_forbidden_for_patient_uses_403_template(self):
+        self.client.force_login(self.patient_user)
+        response = self.client.get(reverse("specialists:doctor-create"))
+        self.assertEqual(response.status_code, 403)
+        self.assertTemplateUsed(response, "403.html")
