@@ -178,3 +178,11 @@ class DoctorOwnershipAndSearchTests(TestCase):
 
         self.assertAlmostEqual(self.doctor_koleva.average_rating, 4.5)
         self.assertAlmostEqual(self.doctor_petrov.average_rating, 0.0)
+
+    def test_existing_doctor_profile_redirects_from_create_to_edit(self):
+        self.client.force_login(self.doctor_user)
+        response = self.client.get(reverse("specialists:doctor-create"))
+        self.assertRedirects(
+            response,
+            reverse("specialists:doctor-edit", args=[self.doctor_koleva.pk]),
+        )
