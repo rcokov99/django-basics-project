@@ -74,3 +74,48 @@ class ProfileTests(TestCase):
         self.assertRedirects(response, reverse("accounts:profile"))
         self.user.refresh_from_db()
         self.assertEqual(self.user.phone_number, "+359888123456")
+
+
+class RegistrationTests(TestCase):
+    def _register_payload(self, username, email, role):
+        return {
+            "username": username,
+            "email": email,
+            "first_name": "Elena",
+            "last_name": "Koleva",
+            "password1": "StrongPass!234",
+            "password2": "StrongPass!234",
+            "role": role,
+        }
+
+    def test_registration_assigns_patient_group(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            data=self._register_payload(
+                username="new_patient",
+                email="new_patient@example.com",
+                role=PATIENT_GROUP_NAME,
+            ),
+        )
+        self.assertRedirects(response, reverse("accounts:login"))
+
+        user = User.objects.filter(username="new_patient").first()
+        self.assertIsNotNone(user)
+        self.assertTrue(user.groups.filter(name=PATIENT_GROUP_NAME).exists())
+        self.assertFalse(user.groups.filter(name=DOCTOR_GROUP_NAME).exists())
+
+    def test_registration_assigns_doctor_group(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            data=self._register_payload(
+                username="new_doctor",
+                email="new_doctor@example.com",
+                role=DOCTOR_GROUP_NAME,
+            ),
+        )
+        self.assertRedirects(response, reverse("accounts:login"))
+
+        user = User.objects.filter(username="new_doctor").first()
+        self.assertIsNotNone(user)
+        self.assertTrue(user.groups.filter(name=DOCTOR_GROUP_NAME).exists())
+        self.assertFalse(user.groups.filter(name=PATIENT_GROUP_NAME).exists())
