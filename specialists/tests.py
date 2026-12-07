@@ -21,7 +21,7 @@ class FavoriteAndTagTests(TestCase):
 
         cls.patient_user = User.objects.create_user(
             username="patient_user",
-            email="patient@email.com",
+            email="patient@example.com",
             password="testpassword123",
         )
         patients_group = Group.objects.get(name=PATIENT_GROUP_NAME)
@@ -29,7 +29,7 @@ class FavoriteAndTagTests(TestCase):
 
         cls.doctor_user = User.objects.create_user(
             username="doctor_user",
-            email="doctor@email.com",
+            email="doctor@example.com",
             password="testpassword123",
         )
 
@@ -99,12 +99,12 @@ class DoctorOwnershipAndSearchTests(TestCase):
 
         cls.patient_user = User.objects.create_user(
             username="patient_one",
-            email="patient_one@email.com",
+            email="patient_one@example.com",
             password="testpassword123",
         )
         cls.second_patient_user = User.objects.create_user(
             username="patient_two",
-            email="patient_two@email.com",
+            email="patient_two@example.com",
             password="testpassword123",
         )
         patients_group = Group.objects.get(name=PATIENT_GROUP_NAME)

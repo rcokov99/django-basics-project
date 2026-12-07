@@ -48,7 +48,7 @@ class ProfileTests(TestCase):
     def setUpTestData(cls):
         cls.user = User.objects.create_user(
             username="patient1",
-            email="patient1@email.com",
+            email="patient1@example.com",
             password="testpassword123",
             first_name="Andrei",
             last_name="Ivanov",
@@ -67,7 +67,7 @@ class ProfileTests(TestCase):
             data={
                 "first_name": "Andrei",
                 "last_name": "Ivanov",
-                "email": "patient1@email.com",
+                "email": "patient1@example.com",
                 "phone_number": "+359888123456",
             },
         )
