@@ -96,6 +96,13 @@ class DoctorCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     permission_required = 'specialists.add_doctor'
     permission_denied_message = 'You do not have permission to create a doctor profile.'
 
+    def get_initial(self):
+        initial = super().get_initial()
+        full_name = self.request.user.get_full_name()
+        if full_name:
+            initial['full_name'] = full_name
+        return initial
+
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and hasattr(request.user, 'doctor_profile'):
             messages.info(request, 'You already have a doctor profile; redirecting to edit.')
