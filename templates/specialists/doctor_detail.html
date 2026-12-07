@@ -18,7 +18,8 @@
                 <div class="card-body">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         {% if doctor.user and doctor.user.profile_picture %}
-                            <img src="{{ doctor.user.profile_picture.url }}" alt="{{ doctor.full_name }}" class="avatar-lg mb-3">
+                            <img src="{{ doctor.user.profile_picture.url }}" alt="{{ doctor.full_name }}"
+                                 class="avatar-lg mb-3">
                         {% else %}
                             <div class="avatar-lg avatar-placeholder mb-3">{{ doctor.full_name|slice:":1"|upper }}</div>
                         {% endif %}
@@ -49,9 +50,11 @@
                         {% endif %}
 
                         {% if user.is_authenticated and doctor.user_id != user.pk %}
-                            <form method="post" action="{% url 'specialists:doctor-favorite-toggle' doctor.pk %}" class="d-inline">
+                            <form method="post" action="{% url 'specialists:doctor-favorite-toggle' doctor.pk %}"
+                                  class="d-inline">
                                 {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-warning">
+                                <button type="submit"
+                                        class="btn {% if is_favorite %}btn-warning{% else %}btn-outline-warning{% endif %}">
                                     {% if is_favorite %}★ Remove from favorites{% else %}☆ Add to favorites{% endif %}
                                 </button>
                             </form>
@@ -72,9 +75,11 @@
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h3 class="mb-0">Patient reviews</h3>
                         {% if perms.reviews.add_review %}
-                            <a href="{% url 'reviews:review-create' doctor.pk %}" class="btn btn-outline-primary btn-sm">Leave a review</a>
+                            <a href="{% url 'reviews:review-create' doctor.pk %}"
+                               class="btn btn-outline-primary btn-sm">Leave a review</a>
                         {% elif not user.is_authenticated %}
-                            <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-outline-primary btn-sm">Log in to leave a review</a>
+                            <a href="{% url 'accounts:login' %}?next={{ request.path }}"
+                               class="btn btn-outline-primary btn-sm">Log in to leave a review</a>
                         {% endif %}
                     </div>
 
@@ -83,7 +88,8 @@
                             <div class="d-flex justify-content-between align-items-center">
                                 <div class="d-flex align-items-center">
                                     {% if review.author.profile_picture %}
-                                        <img src="{{ review.author.profile_picture.url }}" alt="{{ review.author }}" class="avatar-sm me-2">
+                                        <img src="{{ review.author.profile_picture.url }}" alt="{{ review.author }}"
+                                             class="avatar-sm me-2">
                                     {% else %}
                                         <div class="avatar-sm avatar-placeholder me-2">{{ review.author.username|slice:":1"|upper }}</div>
                                     {% endif %}
