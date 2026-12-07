@@ -101,6 +101,11 @@ class DoctorCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
         full_name = self.request.user.get_full_name()
         if full_name:
             initial['full_name'] = full_name
+
+        department_id = self.request.GET.get('department')
+        if department_id and department_id.isdigit():
+            initial['department'] = department_id
+
         return initial
 
     def dispatch(self, request, *args, **kwargs):

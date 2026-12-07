@@ -10,9 +10,13 @@
             <a href="{% url 'specialists:doctor-edit' user.doctor_profile.pk %}" class="btn btn-primary">Edit my
                 listing</a>
         {% elif user.is_superuser %}
-            <a href="{% url 'specialists:doctor-create' %}" class="btn btn-primary">+ Add Doctor</a>
+            <a href="
+                    {% url 'specialists:doctor-create' %}{% if request.GET.department %}?department={{ request.GET.department }}{% endif %}"
+               class="btn btn-primary">+ Add Doctor</a>
         {% elif perms.specialists.add_doctor %}
-            <a href="{% url 'specialists:doctor-create' %}" class="btn btn-primary">Create my listing</a>
+            <a href="
+                    {% url 'specialists:doctor-create' %}{% if request.GET.department %}?department={{ request.GET.department }}{% endif %}"
+               class="btn btn-primary">Create my listing</a>
         {% endif %}
     </div>
 
@@ -35,9 +39,13 @@
                 <div class="alert alert-info">
                     No doctors found matching your criteria.
                     {% if user.is_superuser %}
-                        <a href="{% url 'specialists:doctor-create' %}">Add a doctor</a>
+                        <a href="
+                                {% url 'specialists:doctor-create' %}{% if request.GET.department %}?department={{ request.GET.department }}{% endif %}">Add
+                            a doctor</a>
                     {% elif perms.specialists.add_doctor and not user.doctor_profile %}
-                        <a href="{% url 'specialists:doctor-create' %}">Create your listing</a>
+                        <a href="
+                                {% url 'specialists:doctor-create' %}{% if request.GET.department %}?department={{ request.GET.department }}{% endif %}">Create
+                            your listing</a>
                     {% endif %}
                 </div>
             </div>
