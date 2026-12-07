@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load doctor_tags %}
 
 {% block title %}MedCentral | Doctors{% endblock %}
 
@@ -22,7 +23,7 @@
     <div class="row g-4">
         {% for doctor in doctors %}
             <div class="col-md-4">
-                {% include 'partials/doctor_card.html' with doctor=doctor %}
+                {% doctor_card doctor %}
             </div>
         {% empty %}
             <div class="col-12">
