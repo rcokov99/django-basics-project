@@ -3,32 +3,39 @@
 {% block title %}MedCentral | {% if appointment %}Edit appointment{% else %}Book appointment{% endif %}{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h1 class="h3 mb-4">
-                    {% if appointment %}Edit appointment{% else %}Book appointment{% endif %}
-                </h1>
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h1 class="h3 mb-4">
+                        {% if appointment %}Edit appointment{% else %}Book appointment{% endif %}
+                    </h1>
 
-                {% if not doctors_exist %}
-                    <div class="alert alert-warning">
-                        No doctors exist yet.
-                        <a href="{% url 'specialists:doctor-create' %}">Add a doctor</a> first.
-                    </div>
-                {% endif %}
+                    {% if not doctors_exist %}
+                        <div class="alert alert-warning">
+                            No doctors exist yet.
+                            {% if user.is_superuser %}
+                                <a href="{% url 'specialists:doctor-create' %}">Add a doctor</a> first.
+                            {% elif perms.specialists.add_doctor %}
+                                <a href="{% url 'specialists:doctor-create' %}">Create your listing</a> first.
+                            {% else %}
+                                Please check back later.
+                            {% endif %}
+                        </div>
+                    {% endif %}
 
-                <form method="post" novalidate>
-                    {% csrf_token %}
-                    {% include 'partials/form_fields.html' %}
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        {% include 'partials/form_fields.html' %}
 
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary">Save</button>
-                        <a href="{% url 'appointments:appointment-list' %}" class="btn btn-outline-secondary">Cancel</a>
-                    </div>
-                </form>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Save</button>
+                            <a href="{% url 'appointments:appointment-list' %}"
+                               class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
-</div>
 {% endblock %}
