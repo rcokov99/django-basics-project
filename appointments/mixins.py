@@ -1,17 +1,21 @@
 from django.db import IntegrityError, transaction
 
+from .exceptions import SlotUnavailableError
+
 
 class AppointmentConflictMixin:
     """Handles database integrity conflicts when creating or updating appointments."""
 
-    conflict_message = (
-        'This doctor is already booked at that time. Please choose another.'
-    )
-
-    def form_valid(self, form):
+    def _save(self, form):
         try:
             with transaction.atomic():
                 return super().form_valid(form)
-        except IntegrityError:
-            form.add_error(None, self.conflict_message)
+        except IntegrityError as exc:
+            raise SlotUnavailableError() from exc
+
+    def form_valid(self, form):
+        try:
+            return self._save(form)
+        except SlotUnavailableError as error:
+            form.add_error(None, str(error))
             return self.form_invalid(form)
