@@ -2,9 +2,9 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Avg, Count, F, Prefetch, Q
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView, View
 
 from appointments.models import Appointment
 from common.mixins import OwnerRequiredMixin
@@ -77,6 +77,15 @@ class DoctorDetailView(DetailView):
             'reviews__author',
             Prefetch('appointments', queryset=upcoming_appointments),
         )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        context['is_favorite'] = (
+                user.is_authenticated
+                and self.object.favorited_by.filter(pk=user.pk).exists()
+        )
+        return context
 
 
 class DoctorCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
@@ -175,3 +184,35 @@ class ServiceCreateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMess
     permission_required = 'specialists.add_service'
     success_url = reverse_lazy('specialists:service-list')
     success_message = 'Service "%(name)s" was created successfully.'
+
+
+class FavoriteToggleView(LoginRequiredMixin, View):
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        doctor = get_object_or_404(Doctor, pk=pk)
+        if doctor.user_id == request.user.pk:
+            messages.error(request, "You can't add your own listing to your favorites.")
+            return redirect("specialists:doctor-detail", pk=doctor.pk)
+
+        if doctor.favorited_by.filter(pk=request.user.pk).exists():
+            doctor.favorited_by.remove(request.user)
+            messages.info(request, "Removed from your favorites.")
+        else:
+            doctor.favorited_by.add(request.user)
+            messages.success(request, "Added to your favorites.")
+        return redirect("specialists:doctor-detail", pk=doctor.pk)
+
+
+class FavoriteListView(LoginRequiredMixin, ListView):
+    model = Doctor
+    template_name = "specialists/favorite_list.html"
+    context_object_name = "doctors"
+    paginate_by = 6
+
+    def get_queryset(self):
+        return (
+            self.request.user.favorite_doctors.select_related("department", "user")
+            .annotate(avg_rating=Avg("reviews__rating"))
+            .order_by("full_name")
+        )

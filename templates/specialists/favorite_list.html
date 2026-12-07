@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% load doctor_tags %}
+
+{% block title %}MedCentral | My favorites{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">My favorite doctors</h1>
+
+    <div class="row g-4">
+        {% for doctor in doctors %}
+            <div class="col-md-4">{% doctor_card doctor %}</div>
+        {% empty %}
+            <div class="col-12">
+                <div class="alert alert-info">
+                    You haven't added any favorites yet.
+                    <a href="{% url 'specialists:doctor-list' %}">Browse doctors</a>.
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% include 'partials/pagination.html' %}
+{% endblock %}

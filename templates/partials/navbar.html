@@ -14,9 +14,7 @@
                 {% if user.is_authenticated %}
                     <li class="nav-item"><a class="nav-link" href="{% url 'appointments:appointment-list' %}">Appointments</a>
                     </li>
-                {% endif %}
-
-                {% if user.is_authenticated %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'specialists:favorite-list' %}">Favorites</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'accounts:profile' %}">{{ user }}</a></li>
                     <li class="nav-item d-flex align-items-center">
                         <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">

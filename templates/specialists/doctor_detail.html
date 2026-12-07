@@ -48,6 +48,15 @@
                                class="btn btn-primary">Book appointment</a>
                         {% endif %}
 
+                        {% if user.is_authenticated and doctor.user_id != user.pk %}
+                            <form method="post" action="{% url 'specialists:doctor-favorite-toggle' doctor.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-warning">
+                                    {% if is_favorite %}★ Remove from favorites{% else %}☆ Add to favorites{% endif %}
+                                </button>
+                            </form>
+                        {% endif %}
+
                         {% if user.is_superuser or user.is_authenticated and doctor.user_id == user.pk %}
                             <a href="{% url 'specialists:doctor-edit' doctor.pk %}"
                                class="btn btn-outline-secondary">Edit</a>

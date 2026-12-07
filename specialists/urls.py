@@ -7,6 +7,8 @@ from specialists.views import (
     DoctorDetailView,
     DoctorListView,
     DoctorUpdateView,
+    FavoriteListView,
+    FavoriteToggleView,
     ServiceCreateView,
     ServiceDetailView,
     ServiceListView,
@@ -20,6 +22,9 @@ urlpatterns = [
     path('doctors/<int:pk>/', DoctorDetailView.as_view(), name='doctor-detail'),
     path('doctors/<int:pk>/edit/', DoctorUpdateView.as_view(), name='doctor-edit'),
     path('doctors/<int:pk>/delete/', DoctorDeleteView.as_view(), name='doctor-delete'),
+    path('doctors/<int:pk>/favorite/', FavoriteToggleView.as_view(), name='doctor-favorite-toggle'),
+
+    path('favorites/', FavoriteListView.as_view(), name='favorite-list'),
 
     path('departments/', DepartmentListView.as_view(), name='department-list'),
     path('departments/add/', DepartmentCreateView.as_view(), name='department-create'),
