@@ -6,6 +6,8 @@ from rest_framework import serializers
 from appointments.models import Appointment
 from specialists.models import Doctor, Service
 
+from appointments.services import conflict_message, find_overlapping_appointment
+
 
 class ServiceSerializer(serializers.ModelSerializer):
     class Meta:
@@ -66,10 +68,27 @@ class AppointmentSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         doctor = attrs.get("doctor", getattr(self.instance, "doctor", None))
         service = attrs.get("service", getattr(self.instance, "service", None))
+        start = attrs.get(
+            "appointment_date_time",
+            getattr(self.instance, "appointment_date_time", None),
+        )
 
         if doctor and service and not doctor.services.filter(pk=service.pk).exists():
             raise serializers.ValidationError(
                 {"service": "This doctor does not offer the selected service."}
             )
+
+        if doctor and service and start:
+            exclude_pk = self.instance.pk if self.instance else None
+            existing = find_overlapping_appointment(
+                doctor=doctor,
+                start=start,
+                service=service,
+                exclude_pk=exclude_pk,
+            )
+            if existing is not None:
+                raise serializers.ValidationError(
+                    {"appointment_date_time": conflict_message(doctor, existing)}
+                )
 
         return attrs

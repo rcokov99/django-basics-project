@@ -1,10 +1,13 @@
-from datetime import time, timedelta
+from datetime import time
+
 from django import forms
 from django.core.exceptions import NON_FIELD_ERRORS
 from django.utils import timezone
+
 from appointments.models import Appointment
-from specialists.models import Doctor
+from appointments.services import conflict_message, find_overlapping_appointment
 from common.forms import BootstrapFormMixin
+from specialists.models import Doctor
 
 
 class AppointmentForm(BootstrapFormMixin, forms.ModelForm):
@@ -66,38 +69,24 @@ class AppointmentForm(BootstrapFormMixin, forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        doctor = cleaned_data.get('doctor')
-        service = cleaned_data.get('service')
-        appt_time = cleaned_data.get('appointment_date_time')
+        doctor = cleaned_data.get("doctor")
+        service = cleaned_data.get("service")
+        appt_time = cleaned_data.get("appointment_date_time")
 
-        if doctor and service:
-            if not doctor.services.filter(pk=service.pk).exists():
-                self.add_error('service', 'This doctor does not offer the selected service.')
-                return cleaned_data
+        if doctor and service and not doctor.services.filter(pk=service.pk).exists():
+            self.add_error("service", "This doctor does not offer the selected service.")
+            return cleaned_data
 
         if doctor and service and appt_time:
-            duration = timedelta(minutes=service.duration_minutes)
-            appt_end_time = appt_time + duration
-
-            overlapping_appointments = Appointment.objects.filter(doctor=doctor).select_related('service')
-            if self.instance and self.instance.pk:
-                overlapping_appointments = overlapping_appointments.exclude(pk=self.instance.pk)
-
-            for existing in overlapping_appointments:
-                existing_start = existing.appointment_date_time
-
-                if appt_time == existing_start:
-                    continue
-
-                existing_end = existing_start + timedelta(minutes=existing.service.duration_minutes)
-
-                if appt_time < existing_end and appt_end_time > existing_start:
-                    local_start = timezone.localtime(existing_start)
-                    local_end = timezone.localtime(existing_end)
-                    raise forms.ValidationError(
-                        f"Dr. {doctor.full_name} already has an overlapping appointment "
-                        f"scheduled from {local_start.strftime('%H:%M')} to {local_end.strftime('%H:%M')}."
-                    )
+            exclude_pk = self.instance.pk if self.instance and self.instance.pk else None
+            existing = find_overlapping_appointment(
+                doctor=doctor,
+                start=appt_time,
+                service=service,
+                exclude_pk=exclude_pk,
+            )
+            if existing is not None:
+                raise forms.ValidationError(conflict_message(doctor, existing))
 
         return cleaned_data
 
@@ -116,6 +105,7 @@ class AppointmentDeleteForm(AppointmentForm):
 
     def clean(self):
         return self.cleaned_data
+
 
 class AppointmentFilterForm(BootstrapFormMixin, forms.Form):
     STATUS_CHOICES = [
