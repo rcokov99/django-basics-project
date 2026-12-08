@@ -48,3 +48,21 @@ class Appointment(models.Model):
         return self.appointment_date_time + timedelta(
             minutes=self.service.duration_minutes
         )
+
+
+class NotificationLog(models.Model):
+    appointment = models.ForeignKey(
+        Appointment,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    sent_at = models.DateTimeField(auto_now_add=True)
+    success = models.BooleanField()
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-sent_at"]
+
+    def __str__(self):
+        status_label = "Sent" if self.success else "Failed"
+        return f"{status_label} notification for Appointment #{self.appointment_id}"

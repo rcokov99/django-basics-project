@@ -206,6 +206,15 @@ LOGGING = {
     },
 }
 
+# Celery
+CELERY_BROKER_URL = config("CELERY_BROKER_URL", default="redis://localhost:6379/0")
+CELERY_TASK_ALWAYS_EAGER = config(
+    "CELERY_TASK_ALWAYS_EAGER", default=True, cast=bool
+)
+CELERY_TASK_EAGER_PROPAGATES = config(
+    "CELERY_TASK_EAGER_PROPAGATES", default=True, cast=bool
+)
+
 AUTH_USER_MODEL = 'accounts.AppUser'
 
 MEDIA_URL = '/media/'
