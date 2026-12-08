@@ -180,6 +180,11 @@ MAILERS = {
     },
 }
 
+DEFAULT_FROM_EMAIL = config(
+    "DEFAULT_FROM_EMAIL",
+    default="MedCentral <no-reply@medcentral.local>",
+)
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -201,6 +206,11 @@ LOGGING = {
         "django.request": {
             "handlers": ["console"],
             "level": "ERROR",
+            "propagate": False,
+        },
+        "appointments": {
+            "handlers": ["console"],
+            "level": "INFO",
             "propagate": False,
         },
     },

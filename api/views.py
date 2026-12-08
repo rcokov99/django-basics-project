@@ -1,10 +1,11 @@
+from django.db import transaction
 from django.db.models import Avg, Q
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
 
 from appointments.models import Appointment
+from appointments.tasks import send_appointment_confirmation
 from specialists.models import Doctor, Service
-
 from .permissions import CanBookAppointments, IsAppointmentParticipantOrPatientOwner
 from .serializers import AppointmentSerializer, DoctorSerializer, ServiceSerializer
 
@@ -63,7 +64,11 @@ class AppointmentListCreateAPIView(UserAppointmentsMixin, generics.ListCreateAPI
     permission_classes = [CanBookAppointments]
 
     def perform_create(self, serializer):
-        serializer.save(patient=self.request.user)
+        appointment = serializer.save(patient=self.request.user)
+        appointment_pk = appointment.pk
+        transaction.on_commit(
+            lambda: send_appointment_confirmation.delay(appointment_pk)
+        )
 
 
 class AppointmentDetailAPIView(

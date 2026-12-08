@@ -3,6 +3,7 @@ from django.contrib.auth.mixins import (
     PermissionRequiredMixin,
 )
 from django.contrib.messages.views import SuccessMessageMixin
+from django.db import transaction
 from django.db.models import Q
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -15,6 +16,7 @@ from appointments.forms import (
 )
 from appointments.mixins import AppointmentConflictMixin
 from appointments.models import Appointment
+from appointments.tasks import send_appointment_confirmation
 from common.mixins import OwnerRequiredMixin
 from specialists.models import Doctor
 
@@ -85,7 +87,13 @@ class AppointmentCreateView(
 
     def form_valid(self, form):
         form.instance.patient = self.request.user
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        if self.object is not None:
+            appointment_pk = self.object.pk
+            transaction.on_commit(
+                lambda: send_appointment_confirmation.delay(appointment_pk)
+            )
+        return response
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
