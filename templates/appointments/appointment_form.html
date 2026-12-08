@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}MedCentral | {% if appointment %}Edit appointment{% else %}Book appointment{% endif %}{% endblock %}
 
@@ -38,4 +39,8 @@
             </div>
         </div>
     </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'js/appointment_form.js' %}"></script>
 {% endblock %}
